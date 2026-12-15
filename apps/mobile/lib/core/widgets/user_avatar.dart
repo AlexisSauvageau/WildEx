@@ -43,15 +43,15 @@ class UserAvatar extends StatelessWidget {
   Widget _image() {
     if (filePath != null) {
       return Image.file(File(filePath!),
-          fit: BoxFit.cover, errorBuilder: (_, __, ___) => _fallback());
+          fit: BoxFit.cover, errorBuilder: (_, _, _) => _fallback());
     }
     if (url != null && url!.isNotEmpty) {
       return Image.network(ApiConfig.resolveUrl(url!),
-          fit: BoxFit.cover, errorBuilder: (_, __, ___) => _fallback());
+          fit: BoxFit.cover, errorBuilder: (_, _, _) => _fallback());
     }
     if (asset != null) {
       return Image.asset(asset!,
-          fit: BoxFit.cover, errorBuilder: (_, __, ___) => _fallback());
+          fit: BoxFit.cover, errorBuilder: (_, _, _) => _fallback());
     }
     return _fallback();
   }
