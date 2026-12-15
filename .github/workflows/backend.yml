@@ -20,6 +20,6 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-          cache: maven
+      - uses: gradle/actions/setup-gradle@v4
       # Les tests lancent un vrai Postgres via Testcontainers (Docker est dispo sur les runners GitHub).
-      - run: ./mvnw -B verify
+      - run: ./gradlew build

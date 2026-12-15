@@ -25,7 +25,7 @@ class WildexLogo extends StatelessWidget {
       semanticLabel: 'WildEx',
       // Si le fichier est introuvable (oubli dans assets/), on dessine un
       // logo de secours plutôt que d'afficher une erreur rouge.
-      errorBuilder: (_, __, ___) => _fallback(context),
+      errorBuilder: (_, _, _) => _fallback(context),
     );
   }
 

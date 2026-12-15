@@ -30,7 +30,7 @@ class HeroIllustration extends StatelessWidget {
           asset!,
           fit: BoxFit.cover,
           // Si le fichier n'existe pas -> on tombe sur le placeholder.
-          errorBuilder: (_, __, ___) => _fallback(),
+          errorBuilder: (_, _, _) => _fallback(),
         ),
       ),
     );

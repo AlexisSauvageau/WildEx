@@ -90,7 +90,7 @@ class _ProcessingScreenState extends State<ProcessingScreen> {
                 TweenAnimationBuilder<double>(
                   tween: Tween(begin: 0, end: 0.85),
                   duration: const Duration(seconds: 3),
-                  builder: (_, value, __) => ClipRRect(
+                  builder: (_, value, _) => ClipRRect(
                     borderRadius: BorderRadius.circular(8),
                     child: LinearProgressIndicator(
                       value: value,

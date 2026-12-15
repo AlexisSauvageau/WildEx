@@ -1,4 +1,7 @@
-# Lancé automatiquement par `./mvnw spring-boot:run` (spring-boot-docker-compose).
+# Lancé automatiquement par `./gradlew bootRun` (spring-boot-docker-compose).
+# Nom explicite : sinon Docker prend le nom du dossier ("backend") et peut confondre avec un autre projet.
+name: wildex
+
 services:
   postgres:
     image: 'postgres:17'
@@ -7,4 +10,4 @@ services:
       - 'POSTGRES_USER=wildex'
       - 'POSTGRES_PASSWORD=wildex'
     ports:
-      - '5432:5432'
+      - '5433:5432' # 5433 côté PC pour ne pas entrer en conflit avec un Postgres déjà installé

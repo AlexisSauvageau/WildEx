@@ -61,12 +61,12 @@ class _SignUpScreenState extends State<SignUpScreen> {
     setState(() => _loading = true);
     try {
       await action();
-    } catch (_) {
-      // TODO: afficher le vrai message d'erreur renvoyé par le service
-      // (mauvais mot de passe, email déjà utilisé, pas de réseau...).
+    } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Something went wrong. Please try again.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(e is AuthException
+              ? e.message
+              : 'Something went wrong. Please try again.')));
       return;
     } finally {
       if (mounted) setState(() => _loading = false);

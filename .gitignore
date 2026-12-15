@@ -4,3 +4,6 @@
 *.iml
 .DS_Store
 Thumbs.db
+
+# Logs du script dev.ps1
+services/backend/backend.log*

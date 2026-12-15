@@ -13,12 +13,22 @@ Toutes les captures apparaissent sur une carte.
 ```
 WildEx/
 ├── apps/mobile/          # Appli Flutter
-├── services/backend/     # API Spring Boot (Maven, Java 21)
+├── services/backend/     # API Spring Boot (Gradle Kotlin DSL, Java 21)
 ├── docs/api/             # Contrat API (openapi.yaml) et schéma de la base
 └── .github/workflows/    # CI : une pipeline par dossier, déclenchée seulement s'il a changé
 ```
 
 ## Lancer en local
+
+### Tout en une commande (Windows)
+
+```powershell
+.\dev.ps1            # back + appli dans Chrome, fenêtre format téléphone
+.\dev.ps1 -Android   # back + appli dans l'émulateur Android (wildex_pixel)
+```
+
+Le script démarre Docker si besoin, Postgres, le back, attend qu'il réponde, puis lance Flutter
+(`r` = hot reload, `q` = quitter). Quitter Flutter arrête aussi le back. Logs du back : `services/backend/backend.log`.
 
 ### Backend
 
@@ -26,13 +36,13 @@ Prérequis : Java 21 et Docker Desktop **démarré**.
 
 ```bash
 cd services/backend
-./mvnw spring-boot:run      # Windows : mvnw.cmd spring-boot:run
+./gradlew bootRun      # Windows : .\gradlew.bat bootRun
 ```
 
-Postgres est démarré automatiquement depuis `compose.yaml` (base `wildex`, user/mdp `wildex`, port 5432).
+Postgres est démarré automatiquement depuis `compose.yaml` (base `wildex`, user/mdp `wildex`, port **5433**).
 API sur http://localhost:8080 (santé : http://localhost:8080/actuator/health).
 
-Tests : `./mvnw verify` (lance un Postgres jetable via Testcontainers, Docker requis).
+Tests : `./gradlew build` (lance un Postgres jetable via Testcontainers, Docker requis).
 
 ### Mobile
 

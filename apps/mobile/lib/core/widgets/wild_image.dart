@@ -24,10 +24,10 @@ class WildImage extends StatelessWidget {
     Widget child;
     if (filePath != null) {
       child = Image.file(File(filePath!),
-          fit: fit, errorBuilder: (_, __, ___) => _placeholder());
+          fit: fit, errorBuilder: (_, _, _) => _placeholder());
     } else if (asset != null) {
       child = Image.asset(asset!,
-          fit: fit, errorBuilder: (_, __, ___) => _placeholder());
+          fit: fit, errorBuilder: (_, _, _) => _placeholder());
     } else {
       child = _placeholder();
     }

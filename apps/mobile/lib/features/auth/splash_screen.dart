@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/services/auth_service.dart';
 import '../../core/widgets/hero_illustration.dart';
 import '../../core/widgets/wildex_logo.dart';
 import '../../routes.dart';
@@ -20,15 +21,14 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 
   Future<void> _goNext() async {
-    await Future.delayed(const Duration(seconds: 2));
+    // On vérifie le token pendant que le logo s'affiche (au moins 2 secondes).
+    final results = await Future.wait(
+        [AuthService.isLoggedIn(), Future.delayed(const Duration(seconds: 2))]);
     // "mounted" = l'écran est toujours affiché. Si l'utilisateur a quitté
     // l'appli entre-temps, on ne fait rien (sinon ça plante).
     if (!mounted) return;
-
-    // TODO(backend): vérifier si un token de connexion est stocké sur le
-    // téléphone (ex: flutter_secure_storage) et qu'il est encore valide
-    // (GET /api/auth/me). Si oui -> aller directement sur Routes.home.
-    Navigator.of(context).pushReplacementNamed(Routes.onboarding);
+    Navigator.of(context).pushReplacementNamed(
+        results.first == true ? Routes.home : Routes.onboarding);
   }
 
   @override
