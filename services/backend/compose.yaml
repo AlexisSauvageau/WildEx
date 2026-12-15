@@ -1,0 +1,10 @@
+# Lancé automatiquement par `./mvnw spring-boot:run` (spring-boot-docker-compose).
+services:
+  postgres:
+    image: 'postgres:17'
+    environment:
+      - 'POSTGRES_DB=wildex'
+      - 'POSTGRES_USER=wildex'
+      - 'POSTGRES_PASSWORD=wildex'
+    ports:
+      - '5432:5432'

@@ -1,0 +1,25 @@
+name: Backend (Spring Boot)
+
+on:
+  push:
+    branches: [main]
+    paths: ['services/backend/**', '.github/workflows/backend.yml']
+  pull_request:
+    paths: ['services/backend/**', '.github/workflows/backend.yml']
+
+defaults:
+  run:
+    working-directory: services/backend
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+      # Les tests lancent un vrai Postgres via Testcontainers (Docker est dispo sur les runners GitHub).
+      - run: ./mvnw -B verify

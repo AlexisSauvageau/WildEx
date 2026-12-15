@@ -1,0 +1,6 @@
+# Fichiers d'éditeurs et d'OS (chaque projet a aussi son propre .gitignore)
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db

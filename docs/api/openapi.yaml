@@ -1,0 +1,220 @@
+# Contrat API entre l'appli Flutter et le back Spring Boot.
+# Repris des TODO(backend) de apps/mobile/lib/core/services/*. À tenir à jour : c'est la référence commune.
+# Visualiser : https://editor.swagger.io (copier-coller) ou l'extension OpenAPI de VS Code / IntelliJ.
+openapi: 3.0.3
+info:
+  title: WildEx API
+  version: 0.1.0
+servers:
+  - url: http://localhost:8080
+security:
+  - bearerAuth: []
+
+paths:
+  /api/auth/register:
+    post:
+      tags: [auth]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fullName, username, email, password]
+              properties:
+                fullName: { type: string }
+                username: { type: string }
+                email: { type: string, format: email }
+                password: { type: string, minLength: 8 }
+      responses:
+        '201': { $ref: '#/components/responses/Auth' }
+        '409': { description: Email ou username déjà utilisé }
+
+  /api/auth/login:
+    post:
+      tags: [auth]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+      responses:
+        '200': { $ref: '#/components/responses/Auth' }
+        '401': { description: Identifiants invalides }
+
+  /api/auth/forgot-password:
+    post:
+      tags: [auth]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { type: string, format: email }
+      responses:
+        '204': { description: Email envoyé si le compte existe }
+
+  /api/me:
+    get:
+      tags: [profile]
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserProfile' }
+    put:
+      tags: [profile]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fullName, username]
+              properties:
+                fullName: { type: string }
+                username: { type: string }
+                bio: { type: string }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserProfile' }
+
+  /api/me/avatar:
+    post:
+      tags: [profile]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                avatar: { type: string, format: binary }
+      responses:
+        '204': { description: Avatar mis à jour }
+
+  /api/identifications:
+    post:
+      tags: [identification]
+      summary: Envoie une photo, l'IA identifie l'espèce et la carte est ajoutée à la collection
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [photo, latitude, longitude]
+              properties:
+                photo: { type: string, format: binary }
+                latitude: { type: number }
+                longitude: { type: number }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IdentificationResult' }
+        '422': { description: Aucun animal reconnu }
+
+  /api/species/{id}:
+    get:
+      tags: [species]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Species' }
+
+  /api/observations:
+    get:
+      tags: [map]
+      summary: Observations autour d'un point (carte + recherche par espèce)
+      parameters:
+        - { name: lat, in: query, required: true, schema: { type: number } }
+        - { name: lng, in: query, required: true, schema: { type: number } }
+        - { name: radiusKm, in: query, schema: { type: number, default: 5 } }
+        - { name: species, in: query, description: Filtre par nom d'espèce, schema: { type: string } }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Observation' }
+
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+
+  responses:
+    Auth:
+      description: Connecté
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              token: { type: string }
+              user: { $ref: '#/components/schemas/UserProfile' }
+
+  schemas:
+    Rarity:
+      type: string
+      enum: [COMMON, UNCOMMON, RARE, LEGENDARY]
+
+    Species:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string, example: Red Fox }
+        latinName: { type: string, example: Vulpes vulpes }
+        group: { type: string, example: Mammal }
+        habitat: { type: string }
+        description: { type: string }
+        imageUrl: { type: string }
+
+    Observation:
+      type: object
+      properties:
+        id: { type: integer }
+        species: { $ref: '#/components/schemas/Species' }
+        rarity: { $ref: '#/components/schemas/Rarity' }
+        photoUrl: { type: string }
+        latitude: { type: number }
+        longitude: { type: number }
+        username: { type: string }
+        observedAt: { type: string, format: date-time }
+
+    IdentificationResult:
+      type: object
+      properties:
+        species: { $ref: '#/components/schemas/Species' }
+        rarity: { $ref: '#/components/schemas/Rarity' }
+        confidence: { type: number, example: 0.96 }
+        alreadyInCollection: { type: boolean }
+        observationsCount: { type: integer }
+
+    UserProfile:
+      type: object
+      properties:
+        fullName: { type: string }
+        username: { type: string }
+        bio: { type: string }
+        avatarUrl: { type: string }
+        speciesCount: { type: integer }
+        observationsCount: { type: integer }
+        daysActive: { type: integer }

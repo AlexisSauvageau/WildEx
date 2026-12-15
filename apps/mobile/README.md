@@ -1,4 +1,4 @@
-# wildex
+# WildEx — appli mobile (Flutter)
 
 L'application mobile de collection d'animaux
 
