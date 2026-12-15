@@ -2,18 +2,25 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import '../config/api_config.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 
 /// Photo de profil ronde avec un liseré blanc
-/// Priorité : photo choisie sur le téléphone (`filePath`), puis image de l'appli (`asset`), puis une silhouette par défaut
-/// TODO(backend): ajouter un paramètre `url` quand l'avatar viendra du serveur.
+/// Priorité : photo choisie sur le téléphone (`filePath`), puis image du serveur (`url`), puis image de l'appli (`asset`), puis une silhouette
 class UserAvatar extends StatelessWidget {
-  const UserAvatar({super.key, this.size = 100, this.asset, this.filePath});
+  const UserAvatar({
+    super.key,
+    this.size = 100,
+    this.asset,
+    this.filePath,
+    this.url,
+  });
 
   final double size;
   final String? asset;
   final String? filePath;
+  final String? url; // avatar hébergé par le back
 
   @override
   Widget build(BuildContext context) {
@@ -36,11 +43,15 @@ class UserAvatar extends StatelessWidget {
   Widget _image() {
     if (filePath != null) {
       return Image.file(File(filePath!),
-          fit: BoxFit.cover, errorBuilder: (_, _, _) => _fallback());
+          fit: BoxFit.cover, errorBuilder: (_, __, ___) => _fallback());
+    }
+    if (url != null && url!.isNotEmpty) {
+      return Image.network(ApiConfig.resolveUrl(url!),
+          fit: BoxFit.cover, errorBuilder: (_, __, ___) => _fallback());
     }
     if (asset != null) {
       return Image.asset(asset!,
-          fit: BoxFit.cover, errorBuilder: (_, _, _) => _fallback());
+          fit: BoxFit.cover, errorBuilder: (_, __, ___) => _fallback());
     }
     return _fallback();
   }

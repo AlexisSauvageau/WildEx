@@ -1,116 +1,117 @@
-import 'dart:convert';
+import '../models/user_profile.dart';
+import '../network/api_client.dart';
+import 'session.dart';
+import 'token_storage.dart';
 
-import 'package:flutter/foundation.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:http/http.dart' as http;
-
-/// Erreur d'authentification avec un message affichable à l'utilisateur.
-class AuthException implements Exception {
-  const AuthException(this.message);
-  final String message;
-
-  @override
-  String toString() => message;
-}
-
-/// Tout ce qui touche à la connexion / l'inscription.
-/// Convention : en cas d'erreur, la fonction LÈVE une exception
-/// ([AuthException] avec un message lisible) ; les écrans l'affichent.
+/// Tout ce qui touche à la connexion / l'inscription, branché sur le back :
+///   POST /api/auth/register  ·  POST /api/auth/login  ·  GET /api/me
+///
+/// En cas d'erreur, les fonctions lèvent une `ApiException` dont le
+/// `message` est directement affichable (les écrans le font déjà).
 class AuthService {
   AuthService._();
 
-  /// Adresse du back. Surchargeable : `flutter run --dart-define=API_URL=http://192.168.1.20:8080`
-  /// L'émulateur Android voit le PC sur 10.0.2.2 (localhost = l'émulateur lui-même).
-  static final String apiUrl = const String.fromEnvironment('API_URL').isNotEmpty
-      ? const String.fromEnvironment('API_URL')
-      : (!kIsWeb && defaultTargetPlatform == TargetPlatform.android)
-          ? 'http://10.0.2.2:8080'
-          : 'http://localhost:8080';
-
-  static const _storage = FlutterSecureStorage();
-  static const _tokenKey = 'auth_token';
-
-  /// Le JWT à mettre dans `Authorization: Bearer ...` pour les autres appels.
-  static Future<String?> token() => _storage.read(key: _tokenKey);
-
-  /// Crée un compte et connecte l'utilisateur.
+  /// Crée un compte, puis connecte directement l'utilisateur.
   static Future<void> register({
     required String fullName,
     required String username,
     required String email,
     required String password,
-  }) =>
-      _authenticate('/api/auth/register', {
+  }) async {
+    final json = await ApiClient.post(
+      '/api/auth/register',
+      auth: false, // pas encore de token à ce stade
+      body: {
         'fullName': fullName,
         'username': username,
         'email': email,
         'password': password,
-      });
+      },
+    );
+    await _startSession(json);
+  }
 
   /// Connexion par email + mot de passe.
   static Future<void> logIn({
     required String email,
     required String password,
-  }) =>
-      _authenticate('/api/auth/login', {'email': email, 'password': password});
-
-  /// Vrai si un token est stocké et que le back l'accepte encore.
-  static Future<bool> isLoggedIn() async {
-    final t = await token();
-    if (t == null) return false;
+  }) async {
     try {
-      final res = await http
-          .get(Uri.parse('$apiUrl/api/me'), headers: {'Authorization': 'Bearer $t'})
-          .timeout(const Duration(seconds: 5));
-      if (res.statusCode == 200) return true;
-      if (res.statusCode == 401) await logOut();
-      return false;
-    } catch (_) {
-      return false; // back injoignable : on repasse par l'onboarding
+      final json = await ApiClient.post(
+        '/api/auth/login',
+        auth: false,
+        body: {'email': email, 'password': password},
+      );
+      await _startSession(json);
+    } on ApiException catch (e) {
+      // Ici un 401 veut dire "mauvais identifiants", pas "session expirée".
+      if (e.statusCode == 401) {
+        throw const ApiException('Wrong email or password.', statusCode: 401);
+      }
+      rethrow;
     }
   }
 
-  /// Connexion avec Google.
-  /// TODO: package `google_sign_in`, puis envoyer le token à POST /api/auth/google
+  /// Au démarrage de l'appli : est-ce qu'on est déjà connecté ?
+  /// Renvoie true si un token est stocké et accepté par le back.
+  /// Ne lève jamais d'exception (c'est appelé par l'écran de démarrage).
+  static Future<bool> restoreSession() async {
+    final token = await TokenStorage.read();
+    if (token == null) return false;
+
+    try {
+      await refreshProfile(handleUnauthorized: false);
+      return true;
+    } on ApiException catch (e) {
+      if (e.statusCode == 401) {
+        await TokenStorage.delete(); // token expiré : on repart de zéro
+        return false;
+      }
+      // Pas de réseau / serveur en panne : on garde le token et on laisse
+      // entrer dans l'appli ; le profil se rechargera plus tard.
+      return true;
+    } catch (_) {
+      return true;
+    }
+  }
+
+  /// Recharge le profil (nom, stats...) depuis GET /api/me.
+  static Future<void> refreshProfile({bool handleUnauthorized = true}) async {
+    final json = await ApiClient.get('/api/me',
+        handleUnauthorized: handleUnauthorized);
+    Session.user.value = UserProfile.fromJson(json);
+  }
+
+  /// Déconnexion : le token est un JWT sans état côté serveur, il suffit
+  /// donc de l'effacer du téléphone.
+  static Future<void> logOut() async {
+    await TokenStorage.delete();
+    Session.user.value = null;
+  }
+
+  // ---------------------------------------------------------------
+  //  Pas encore disponibles côté back : on le dit clairement à
+  //  l'utilisateur au lieu de faire semblant que ça a marché.
+  // ---------------------------------------------------------------
+
+  /// TODO: package `google_sign_in`, puis POST /api/auth/google
   static Future<void> signInWithGoogle() async {
-    throw const AuthException('Google sign-in is not available yet.');
+    throw const ApiException('Google sign-in is not available yet.');
   }
 
-  /// Connexion avec Apple.
-  /// TODO: package `sign_in_with_apple`, puis envoyer le token à POST /api/auth/apple
+  /// TODO: package `sign_in_with_apple`, puis POST /api/auth/apple
   static Future<void> signInWithApple() async {
-    throw const AuthException('Apple sign-in is not available yet.');
+    throw const ApiException('Apple sign-in is not available yet.');
   }
 
-  /// "Forgot password?" : demande un email de réinitialisation.
   /// TODO(backend): POST /api/auth/forgot-password  body : { email }
   static Future<void> forgotPassword({required String email}) async {
-    // TODO(backend): à implémenter.
+    throw const ApiException('Password reset is not available yet.');
   }
 
-  /// Déconnexion : supprime le token stocké sur le téléphone.
-  static Future<void> logOut() => _storage.delete(key: _tokenKey);
-
-  static Future<void> _authenticate(String path, Map<String, String> body) async {
-    final http.Response res;
-    try {
-      res = await http
-          .post(Uri.parse('$apiUrl$path'),
-              headers: {'Content-Type': 'application/json'}, body: jsonEncode(body))
-          .timeout(const Duration(seconds: 10));
-    } catch (_) {
-      throw const AuthException("Can't reach the server. Check your connection.");
-    }
-    if (res.statusCode == 200 || res.statusCode == 201) {
-      final json = jsonDecode(res.body) as Map<String, dynamic>;
-      await _storage.write(key: _tokenKey, value: json['token'] as String);
-      return;
-    }
-    throw AuthException(switch (res.statusCode) {
-      401 => 'Wrong email or password.',
-      409 => 'This email or username is already taken.',
-      400 => 'Please check the form fields.',
-      _ => 'Something went wrong. Please try again.',
-    });
+  static Future<void> _startSession(Map<String, dynamic> json) async {
+    await TokenStorage.save(json['token'] as String);
+    Session.user.value =
+        UserProfile.fromJson(json['user'] as Map<String, dynamic>);
   }
 }

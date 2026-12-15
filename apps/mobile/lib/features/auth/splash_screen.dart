@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../core/services/auth_service.dart';
 import '../../core/widgets/hero_illustration.dart';
 import '../../core/widgets/wildex_logo.dart';
+import '../../core/services/auth_service.dart';
 import '../../routes.dart';
 
 /// Écran de démarrage : logo au centre, paysage en bas. Il reste 2 secondes puis passe à l'onboarding
@@ -21,14 +21,17 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 
   Future<void> _goNext() async {
-    // On vérifie le token pendant que le logo s'affiche (au moins 2 secondes).
-    final results = await Future.wait(
-        [AuthService.isLoggedIn(), Future.delayed(const Duration(seconds: 2))]);
-    // "mounted" = l'écran est toujours affiché. Si l'utilisateur a quitté
-    // l'appli entre-temps, on ne fait rien (sinon ça plante).
+    // On vérifie la session PENDANT les 2 secondes d'affichage du logo
+    final restoring = AuthService.restoreSession();
+    await Future.delayed(const Duration(seconds: 2));
+    final loggedIn = await restoring; // true = token valide trouvé
+
+    // "mounted" = l'écran est toujours affiché. Si l'utilisateur a quitté l'appli entre-temps, on ne fait rien
     if (!mounted) return;
-    Navigator.of(context).pushReplacementNamed(
-        results.first == true ? Routes.home : Routes.onboarding);
+
+    // Déjà connecté -> accueil ; sinon -> présentation
+    Navigator.of(context)
+        .pushReplacementNamed(loggedIn ? Routes.home : Routes.onboarding);
   }
 
   @override

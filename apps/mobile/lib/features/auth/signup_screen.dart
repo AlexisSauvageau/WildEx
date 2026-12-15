@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_text_field.dart';
+import '../../core/network/api_client.dart';
 import '../../core/services/auth_service.dart';
 import '../../routes.dart';
 import 'widgets/social_buttons.dart';
@@ -36,12 +37,25 @@ class _SignUpScreenState extends State<SignUpScreen> {
   }
 
   // Règles de validation très simples (le back refera ses propres contrôles !)
-  String? _required(String? v) =>
-      (v == null || v.trim().isEmpty) ? 'This field is required' : null;
   String? _emailRule(String? v) =>
       (v == null || !v.contains('@')) ? 'Enter a valid email' : null;
-  String? _passwordRule(String? v) =>
-      (v == null || v.length < 8) ? 'At least 8 characters' : null;
+  // Ces règles reprennent celles du back (RegisterRequest)
+  String? _fullNameRule(String? v) {
+    if (v == null || v.trim().isEmpty) return 'This field is required';
+    if (v.trim().length > 100) return '100 characters maximum';
+    return null;
+  }
+
+  String? _usernameRule(String? v) {
+    final ok = v != null && RegExp(r'^[A-Za-z0-9_.]{3,30}$').hasMatch(v);
+    return ok ? null : '3 to 30 characters: letters, numbers, _ or .';
+  }
+
+  String? _passwordRule(String? v) {
+    if (v == null || v.length < 8) return 'At least 8 characters';
+    if (v.length > 72) return '72 characters maximum';
+    return null;
+  }
 
   Future<void> _submit() async {
     // Si un champ est invalide, validate() affiche les erreurs et renvoie false.
@@ -55,18 +69,20 @@ class _SignUpScreenState extends State<SignUpScreen> {
     ));
   }
 
-  /// Lance une action d'authentification (inscription, connexion, Google...),
-  /// affiche le chargement, gère les erreurs, puis ouvre l'accueil.
+  /// Lance une authentification (inscription, connexion, Google...), affiche le chargement, gère les erreurs, puis ouvre l'accueil
   Future<void> _run(Future<void> Function() action) async {
     setState(() => _loading = true);
     try {
       await action();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(e is AuthException
-              ? e.message
-              : 'Something went wrong. Please try again.')));
+      // Les erreurs du service (ApiException) ont déjà un message lisible :
+      // mauvais mot de passe, email déjà utilisé, pas de réseau...
+      final message = e is ApiException
+          ? e.message
+          : 'Something went wrong. Please try again.';
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
       return;
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -111,11 +127,11 @@ class _SignUpScreenState extends State<SignUpScreen> {
 
                 AppTextField(
                     hint: 'Full name', icon: Icons.person_outline,
-                    controller: _fullName, validator: _required),
+                    controller: _fullName, validator: _fullNameRule),
                 const SizedBox(height: 12),
                 AppTextField(
                     hint: 'Username', icon: Icons.alternate_email,
-                    controller: _username, validator: _required),
+                    controller: _username, validator: _usernameRule),
                 const SizedBox(height: 12),
                 AppTextField(
                     hint: 'Email', icon: Icons.mail_outline,

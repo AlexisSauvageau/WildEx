@@ -1,13 +1,15 @@
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 
-import '../../core/data/mock_data.dart';
+import '../../core/models/user_profile.dart';
 import '../../core/services/auth_service.dart';
+import '../../core/services/session.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/hero_illustration.dart';
 import '../../core/widgets/section_title.dart';
 import '../../core/widgets/settings_list.dart';
+import '../../core/widgets/state_view.dart';
 import '../../core/widgets/user_avatar.dart';
 import '../../routes.dart';
 import '../states/states_gallery_screen.dart';
@@ -15,8 +17,32 @@ import 'edit_profile_screen.dart';
 import 'settings_screen.dart';
 
 /// Onglet Profile
-class ProfileScreen extends StatelessWidget {
+class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
+
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  bool _failed = false; // le chargement du profil a échoué
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  /// Recharge le profil depuis le back (GET /api/me) pour avoir des stats à jour.
+  /// TODO: aussi rafraîchir quand on revient sur l'onglet Profile.
+  Future<void> _load() async {
+    try {
+      await AuthService.refreshProfile();
+    } catch (_) {
+      // Si on a déjà un profil (venant du login), on le garde tel quel
+      if (mounted && Session.user.value == null) setState(() => _failed = true);
+    }
+  }
 
   // TODO: lire la vraie version avec le package `package_info_plus`.
   static const _appVersion = '1.0.0';
@@ -33,11 +59,38 @@ class ProfileScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // On écoute la session : dès que le profil arrive, l'écran se redessine
+    return ValueListenableBuilder<UserProfile?>(
+      valueListenable: Session.user,
+      builder: (context, profile, _) {
+        if (profile != null) return _content(context, profile);
+
+        // Pas (encore) de profil : chargement ou erreur avec bouton Retry.
+        return SafeArea(
+          child: Center(
+            child: _failed
+                ? StateView(
+              icon: Icons.wifi_off_rounded,
+              title: "Can't load your profile",
+              message: 'Check your internet connection and try again.',
+              primaryLabel: 'Retry',
+              primaryIcon: Icons.refresh,
+              onPrimary: () {
+                setState(() => _failed = false);
+                _load();
+              },
+            )
+                : const CircularProgressIndicator(),
+          ),
+        );
+      },
+    );
+  }
+
+  /// Le contenu de l'écran, une fois le profil connu
+  Widget _content(BuildContext context, UserProfile profile) {
     final theme = Theme.of(context);
     final grey = theme.colorScheme.onSurfaceVariant;
-
-    // TODO(backend): GET /api/me
-    final profile = MockData.profile;
 
     return ListView(
       padding: const EdgeInsets.only(bottom: 110),
@@ -80,7 +133,8 @@ class ProfileScreen extends StatelessWidget {
             Positioned(
               left: 20,
               bottom: -55,
-              child: UserAvatar(size: 110, asset: profile.avatarAsset),
+              child: UserAvatar(
+                  size: 110, url: profile.avatarUrl, asset: profile.avatarAsset),
             ),
           ],
         ),

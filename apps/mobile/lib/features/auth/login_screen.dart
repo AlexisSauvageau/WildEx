@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_text_field.dart';
+import '../../core/network/api_client.dart';
 import '../../core/services/auth_service.dart';
 import '../../routes.dart';
 import 'widgets/social_buttons.dart';
 
-/// Écran "Log in"
+/// Écran "Log in".
 class LogInScreen extends StatefulWidget {
   const LogInScreen({super.key});
 
@@ -43,10 +44,13 @@ class _LogInScreenState extends State<LogInScreen> {
       await action();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(e is AuthException
-              ? e.message
-              : 'Something went wrong. Please try again.')));
+      // Les erreurs du service (ApiException) ont déjà un message lisible :
+      // mauvais mot de passe, email déjà utilisé, pas de réseau...
+      final message = e is ApiException
+          ? e.message
+          : 'Something went wrong. Please try again.';
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
       return;
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -57,7 +61,7 @@ class _LogInScreenState extends State<LogInScreen> {
     Navigator.of(context).pushNamedAndRemoveUntil(Routes.home, (_) => false);
   }
 
-  /// "Forgot password?" : demande l'email de réinitialisation.
+  /// "Forgot password?" : demande l'email de réinitialisation
   Future<void> _forgotPassword() async {
     final email = _email.text.trim();
     if (!email.contains('@')) {
@@ -65,10 +69,16 @@ class _LogInScreenState extends State<LogInScreen> {
           const SnackBar(content: Text('Enter your email first.')));
       return;
     }
-    await AuthService.forgotPassword(email: email);
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('If this email exists, a reset link is on its way.')));
+    try {
+      await AuthService.forgotPassword(email: email);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('If this email exists, a reset link is on its way.')));
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.message)));
+    }
   }
 
   @override
