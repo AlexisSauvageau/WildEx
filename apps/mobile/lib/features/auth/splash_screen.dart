@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../core/widgets/hero_illustration.dart';
 import '../../core/widgets/wildex_logo.dart';
 import '../../core/services/auth_service.dart';
 import '../../routes.dart';

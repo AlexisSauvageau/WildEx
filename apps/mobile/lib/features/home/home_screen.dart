@@ -7,7 +7,6 @@ import '../../core/widgets/app_button.dart';
 import '../../core/widgets/hero_illustration.dart';
 import '../../core/widgets/rarity_chip.dart';
 import '../../core/widgets/section_title.dart';
-import '../../core/widgets/species_card.dart';
 import '../../core/widgets/wild_image.dart';
 import '../../core/widgets/wildex_logo.dart';
 import '../scan/species_detail_screen.dart';
