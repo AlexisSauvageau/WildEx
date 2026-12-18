@@ -34,34 +34,42 @@ class _SplashScreenState extends State<SplashScreen> {
         .pushReplacementNamed(loggedIn ? Routes.home : Routes.onboarding);
   }
 
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+
     return Scaffold(
-      body: Column(
+      body: Stack(
+        fit: StackFit.expand,
         children: [
-          // Le haut : logo + nom, centrés dans l'espace disponible
-          Expanded(
-            child: Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // Le logo complet (icône + "WildeX"), en grand
-                  const WildexLogo(height: 84),
-                  const SizedBox(height: 12),
-                  Text(
-                    'WILDLIFE COLLECTION',
-                    style: theme.textTheme.labelLarge?.copyWith(
-                        letterSpacing: 1.5,
-                        color: theme.colorScheme.onSurfaceVariant),
+          // Image de fond : occupe tout l'écran
+          Image.asset(
+            'assets/images/splash_forest.png',
+            fit: BoxFit.cover,
+            alignment: Alignment.center,
+          ),
+
+          // Logo et nom de l'application par-dessus l'image
+          Align(
+            alignment: const Alignment(0, -0.75),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const WildexLogo(height: 110),
+                const SizedBox(height: 12),
+
+                Text(
+                  'WILDLIFE COLLECTION',
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    letterSpacing: 1.5,
+                    color: theme.colorScheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w600,
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
-          // Le bas : l'illustration (renard dans la forêt)
-          const HeroIllustration(
-              asset: 'assets/images/splash_forest.png', height: 280, radius: 0),
         ],
       ),
     );

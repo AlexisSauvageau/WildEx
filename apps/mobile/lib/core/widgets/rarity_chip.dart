@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/species.dart';
 
-/// Petite pastille "Rare" / "Common" / "Uncommon"
+/// Petite pastille icône + "Rare" / "Common" / "Uncommon"
 class RarityChip extends StatelessWidget {
   const RarityChip(this.rarity, {super.key});
 
@@ -19,7 +19,7 @@ class RarityChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(rarity.icon, size: 14, color: rarity.foreground),
+          Icon(rarity.icon, size: 14, color: rarity.iconColor),
           const SizedBox(width: 4),
           Text(
             rarity.label,

@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
-import '../../core/data/mock_data.dart';
 import '../../core/services/profile_service.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/hero_illustration.dart';
 import '../../core/widgets/user_avatar.dart';
+import '../../core/services/session.dart';
+import '../../core/models/user_profile.dart';
 
 /// Écran "Edit Profile" : avatar, nom, pseudo, bio, bouton Save
 class EditProfileScreen extends StatefulWidget {
@@ -20,14 +21,25 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   final _formKey = GlobalKey<FormState>();
 
-  // Les champs sont pré-remplis avec le profil actuel
-  // TODO(backend): remplacer MockData.profile par le profil chargé via GET /api/me
-  final _fullName = TextEditingController(text: MockData.profile.fullName);
-  final _username = TextEditingController(text: MockData.profile.username);
-  final _bio = TextEditingController(text: MockData.profile.bio);
+  late TextEditingController _fullName;
+  late TextEditingController _username;
+  late TextEditingController _bio;
+
+  bool _controllersInitialized = false;
 
   String? _avatarPath; // nouvelle photo choisie (null = on garde l'ancienne)
   bool _saving = false;
+
+  // récupère les valeurs du profile
+  void _initializeControllers(UserProfile profile) {
+    if (_controllersInitialized) return;
+
+    _fullName = TextEditingController(text: profile.fullName);
+    _username = TextEditingController(text: profile.username);
+    _bio = TextEditingController(text: profile.bio);
+
+    _controllersInitialized = true;
+  }
 
   @override
   void dispose() {
@@ -49,6 +61,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     }
   }
 
+  // sauvegarder les changements
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _saving = true);
@@ -92,8 +105,28 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     );
   }
 
+  // écoute Session.user et se rafraîchit quand il change
   @override
   Widget build(BuildContext context) {
+    return ValueListenableBuilder<UserProfile?>(
+      valueListenable: Session.user,
+      builder: (context, profile, _) {
+        if (profile != null) {
+          _initializeControllers(profile);
+          return _content(context, profile);
+        }
+
+        // si le profil est pas encore chargé : image de chargement
+        return const Scaffold(
+          body: Center(
+            child: CircularProgressIndicator(),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _content(BuildContext context, UserProfile profile) {
     final theme = Theme.of(context);
 
     return Scaffold(
@@ -149,7 +182,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         children: [
                           UserAvatar(
                             size: 130,
-                            asset: MockData.profile.avatarAsset,
+                            asset: profile.avatarAsset,
                             filePath: _avatarPath,
                           ),
                           Positioned(

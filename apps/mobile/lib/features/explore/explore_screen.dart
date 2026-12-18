@@ -179,35 +179,15 @@ class _ExploreScreenState extends State<ExploreScreen> {
           const SizedBox(height: 28),
 
           // ---------- Bas de page : slogan + bouton + cartes ----------
-          Center(
-            child: Text(
-              'Explore the wild\naround you.',
-              textAlign: TextAlign.center,
-              style: GoogleFonts.caveat(
-                  fontSize: 30, fontWeight: FontWeight.w700, height: 1.1),
-            ),
-          ),
-          const SizedBox(height: 14),
+          const HeroIllustration(
+              asset: 'assets/images/explore_wildlife.png', height: 250, radius: 0),
           PrimaryButton(
             label: 'Find nearby species',
             trailingArrow: true,
             onPressed: () => setState(() => _category = 0),
           ),
-          const SizedBox(height: 18),
-          Row(
-            children: [
-              Expanded(
-                  child: SpeciesCard(
-                      species: MockData.redFox, tilt: -0.08, showPawBadge: true)),
-              const SizedBox(width: 10),
-              Expanded(
-                  child: SpeciesCard(species: MockData.barnOwl, showPawBadge: true)),
-              const SizedBox(width: 10),
-              Expanded(
-                  child: SpeciesCard(
-                      species: MockData.pondTurtle, tilt: 0.08, showPawBadge: true)),
-            ],
-          ),
+          const HeroIllustration(
+              asset: 'assets/images/explore_species.png', height: 200, radius: 0)
         ],
       ),
     );
@@ -256,7 +236,7 @@ class _CategoryChip extends StatelessWidget {
   }
 }
 
-/// Vignette d'habitat (photo + nom dessous).
+/// Vignette d'habitat (photo bord à bord + bandeau texte arrondi en dessous)
 class _HabitatTile extends StatelessWidget {
   const _HabitatTile({required this.label, required this.asset});
 
@@ -266,20 +246,36 @@ class _HabitatTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(5),
+      clipBehavior: Clip.antiAlias, // Découpe l'image selon le radius de la card
       decoration: AppTheme.cardDecoration(context, radius: 14),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
           AspectRatio(
-              aspectRatio: 1.3, child: WildImage(asset: asset, radius: 10)),
-          const SizedBox(height: 6),
-          Text(label,
+            aspectRatio: 1.3,
+            child: SizedBox(
+              width: double.infinity,
+              height: double.infinity,
+              child: WildImage(
+                asset: asset,
+                radius: 14, // Donne l'effet arrondi en bas de l'image comme sur la maquette
+                fit: BoxFit.cover,
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
+            child: Text(
+              label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
               style: Theme.of(context)
                   .textTheme
                   .labelMedium
-                  ?.copyWith(fontWeight: FontWeight.w700)),
+                  ?.copyWith(fontWeight: FontWeight.w700),
+            ),
+          ),
         ],
       ),
     );

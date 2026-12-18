@@ -191,7 +191,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
             ),
           ),
 
-          // ---------- Variante "Empty" ----------
+          // Si la collection est vide :
           if (showEmpty)
             SliverToBoxAdapter(
               child: Padding(

@@ -58,22 +58,27 @@ class HomeScreen extends StatelessWidget {
               actionLabel: 'View all', onAction: () => onGoToTab(2)),
           const SizedBox(height: 12),
           // TODO(backend): GET /api/me/stats -> { cardsCollected, speciesDiscovered }
-          const Row(
-            children: [
-              Expanded(
-                child: _StatCard(
-                    icon: Icons.style_outlined,
-                    value: MockData.cardsCollected,
-                    label: 'Cards collected'),
-              ),
-              SizedBox(width: 12),
-              Expanded(
-                child: _StatCard(
-                    icon: Icons.pets,
-                    value: MockData.speciesDiscovered,
-                    label: 'Species discovered'),
-              ),
-            ],
+          // IntrinsicHeight + stretch : les deux cartes prennent la hauteur de
+          // la plus grande, même si l'une des deux a un libellé sur 2 lignes
+          const IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: _StatCard(
+                      icon: Icons.style_outlined,
+                      value: MockData.cardsCollected,
+                      label: 'Cards collected'),
+                ),
+                SizedBox(width: 12),
+                Expanded(
+                  child: _StatCard(
+                      icon: Icons.pets,
+                      value: MockData.speciesDiscovered,
+                      label: 'Species discovered'),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 24),
 
@@ -118,39 +123,16 @@ class HomeScreen extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 24),
-
           // ---------- Slogan ----------
           const HeroIllustration(
-              asset: 'assets/images/hero_discovery.png', height: 170, radius: 0),
-          /*Center(
-            child: Text(
-              'Every encounter is\na new discovery.',
-              textAlign: TextAlign.center,
-              // Police manuscrite uniquement pour les slogans (comme sur les maquettes).
-              style: GoogleFonts.caveat(
-                  fontSize: 30, fontWeight: FontWeight.w700, height: 1.1),
-            ),
-          ),*/
-          const SizedBox(height: 16),
-          const Row(
-            children: [
-              Expanded(
-                  child: SpeciesCard(
-                      species: MockData.redFox, tilt: -0.08, showPawBadge: true)),
-              SizedBox(width: 10),
-              Expanded(child: SpeciesCard(species: MockData.barnOwl)),
-              SizedBox(width: 10),
-              Expanded(child: SpeciesCard(species: MockData.pondTurtle, tilt: 0.08)),
-            ],
-          ),
+              asset: 'assets/images/hero_discovery.png', height: 250, radius: 0),
         ],
       ),
     );
   }
 }
 
-/// Petite carte "24 Cards collected".
+/// Petite carte "Cards collected" / "Species discovered"
 class _StatCard extends StatelessWidget {
   const _StatCard({required this.icon, required this.value, required this.label});
 

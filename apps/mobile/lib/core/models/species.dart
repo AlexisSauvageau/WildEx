@@ -23,10 +23,12 @@ extension RarityStyle on Rarity {
     Rarity.rare => const Color(0xFFFFC533),
   };
 
-  Color get foreground => switch (this) {
+  Color get foreground => const Color(0xFF111111);
+
+  Color get iconColor => switch (this) {
     Rarity.common => const Color(0xFF3E7B1F),
     Rarity.uncommon => const Color(0xFF1565C0),
-    Rarity.rare => const Color(0xFF111111),
+    Rarity.rare => const Color(0xFFF57C00),
   };
 }
 
